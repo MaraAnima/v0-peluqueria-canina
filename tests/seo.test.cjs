@@ -102,6 +102,18 @@ test('local business metadata and public contact links use the same reservation 
   assert.ok(html.includes('>097 089 390</a>'));
 });
 
+test('search engines can identify TRCorte as an alternate name', () => {
+  const head = html.slice(0, html.indexOf('</head>'));
+  const structuredData = Array.from(head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g), match => JSON.parse(match[1]));
+  for (const type of ['LocalBusiness', 'WebSite']) {
+    const entity = structuredData.find(item => item['@type'] === type);
+    assert.ok(entity, `Missing ${type} structured data`);
+    assert.equal(entity.name, 'TR Corte');
+    assert.equal(entity.alternateName, 'TRCorte');
+  }
+  assert.ok(html.includes('TR Corte, también escrito TRCorte'));
+});
+
 test('optimized photos and responsive gallery variants exist within a size budget', () => {
   const names = ['cliente-feliz-1', 'cliente-feliz-2', 'cliente-feliz-3',
     'cliente-feliz-4', 'cliente-feliz-5-luna', 'cliente-feliz-6',
