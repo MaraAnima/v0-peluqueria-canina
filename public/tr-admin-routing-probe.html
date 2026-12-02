@@ -4,7 +4,8 @@
 <title>Prueba de conexión de Agenda</title>
 <h1>Prueba de conexión de Agenda</h1>
 <p>HTTPS: <output id="http">Probando…</output></p>
-<p>WebSocket: <output id="ws">Probando…</output></p>
+<p>WebSocket por Vercel: <output id="ws">Probando…</output></p>
+<p>WebSocket directo: <output id="direct">Probando…</output></p>
 <script>
   const http = document.querySelector('#http');
   const ws = document.querySelector('#ws');
@@ -26,5 +27,14 @@
     socket.close();
   }, { once: true });
   socket.addEventListener('error', () => { clearTimeout(wait); ws.textContent = 'Error de conexión'; }, { once: true });
+  const direct = document.querySelector('#direct');
+  const directSocket = new WebSocket('wss://tu-racion-api-prueba.marafio2018.workers.dev/realtime/v1/websocket?vsn=1.0.0');
+  const directWait = setTimeout(() => { direct.textContent = 'Sin respuesta'; directSocket.close(); }, 8000);
+  directSocket.addEventListener('message', event => {
+    clearTimeout(directWait);
+    direct.textContent = event.data === 'tu-racion-vmredes1' ? 'Correcto. Mensaje recibido desde la VM.' : 'Mensaje inesperado';
+    directSocket.close();
+  }, { once: true });
+  directSocket.addEventListener('error', () => { clearTimeout(directWait); direct.textContent = 'Error de conexión'; }, { once: true });
 </script>
 </html>
