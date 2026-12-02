@@ -1,4 +1,4 @@
-const adminUiOrigin = 'https://964e8238.tu-racion-equipo-admin.pages.dev'
+const adminUiOrigin = 'https://tu-racion-equipo-admin.pages.dev'
 const adminApiOrigin = 'https://tu-racion-admin-api.marafio2018.workers.dev'
 const adminApiPath = '/admin/api/:service(auth|rest|storage|realtime|functions)/v1/:path*'
 
