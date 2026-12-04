@@ -102,16 +102,19 @@ test('local business metadata and public contact links use the same reservation 
   assert.ok(html.includes('>097 089 390</a>'));
 });
 
-test('search engines can identify TRCorte as an alternate name', () => {
+test('search engines can identify alternate names and the Tu Ración Pinar connection', () => {
   const head = html.slice(0, html.indexOf('</head>'));
   const structuredData = Array.from(head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g), match => JSON.parse(match[1]));
   for (const type of ['LocalBusiness', 'WebSite']) {
     const entity = structuredData.find(item => item['@type'] === type);
     assert.ok(entity, `Missing ${type} structured data`);
     assert.equal(entity.name, 'TR Corte');
-    assert.equal(entity.alternateName, 'TRCorte');
+    assert.deepEqual(entity.alternateName, ['TRCorte', 'TR-Corte']);
   }
-  assert.ok(html.includes('TR Corte, también escrito TRCorte'));
+  const business = structuredData.find(item => item['@type'] === 'LocalBusiness');
+  assert.ok(business.description.includes('Tu Ración Pinar'));
+  assert.ok(html.includes('TR Corte, la peluquería canina de Tu Ración Pinar'));
+  assert.ok(html.includes('También nos encontrás como TRCorte.'));
 });
 
 test('optimized photos and responsive gallery variants exist within a size budget', () => {
