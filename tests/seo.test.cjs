@@ -125,15 +125,18 @@ test('optimized photos and responsive gallery variants exist within a size budge
     'spa-mascotas', 'tr-corte-footer']) {
     assert.ok(html.includes(`src="images/${name}.webp"`));
     const variants = [name];
-    if (names.includes(name)) variants.push(`${name}-480`);
+    if (names.includes(name)) variants.push(`${name}-480`, `${name}-640`);
     if (name === 'tr-corte-portada') variants.push(`${name}-800`);
-    if (name === 'spa-mascotas') variants.push(`${name}-480`);
+    if (name === 'spa-mascotas') variants.push(`${name}-480`, `${name}-640`);
     for (const variant of variants) {
       assert.ok(html.includes(`images/${variant}.webp`));
       const bytes = fs.readFileSync(path.join(root, 'public/images', `${variant}.webp`));
       assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
       assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
       assert.ok(bytes.length < 300_000, `${variant} exceeds the image budget`);
+      if (variant.endsWith('-640')) {
+        assert.ok(bytes.length < fs.statSync(path.join(root, 'public/images', `${name}.webp`)).size, `${variant} should be smaller than the full image`);
+      }
     }
   }
   const social = fs.readFileSync(path.join(root, 'public/images/tr-corte-social.png'));

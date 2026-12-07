@@ -84,7 +84,7 @@ export const SERVICES: Service[] = [
   {
     id: "bano-rp",
     name: "Baño (RP - Pelo corto)",
-    description: "Tamaño de la mascota: hasta 10 kg",
+    description: "Tamaño de la mascota: pequeño",
     duration: "1 h",
     price: 820,
     image: "/images/dog-s.png",
@@ -93,7 +93,7 @@ export const SERVICES: Service[] = [
   {
     id: "bano-rm",
     name: "Baño (RM - Pelo corto)",
-    description: "Tamaño de la mascota: desde 10 kg a 20 kg",
+    description: "Tamaño de la mascota: mediano",
     duration: "1 h",
     price: 1010,
     image: "/images/dog-m.png",
@@ -102,7 +102,7 @@ export const SERVICES: Service[] = [
   {
     id: "bano-rg",
     name: "Baño (RG - Pelo corto)",
-    description: "Tamaño de la mascota: 20 kg o más",
+    description: "Tamaño de la mascota: grande",
     duration: "1 h 15 min",
     price: 1380,
     image: "/images/dog-l.png",
@@ -112,7 +112,7 @@ export const SERVICES: Service[] = [
   {
     id: "bano-rp-largo",
     name: "Baño (RP - Pelo largo)",
-    description: "Tamaño de la mascota: hasta 10 kg",
+    description: "Tamaño de la mascota: pequeño",
     duration: "1 h",
     price: 895,
     image: "/images/dog-s.png",
@@ -121,7 +121,7 @@ export const SERVICES: Service[] = [
   {
     id: "bano-rm-largo",
     name: "Baño (RM - Pelo largo)",
-    description: "Tamaño de la mascota: desde 10 kg a 20 kg",
+    description: "Tamaño de la mascota: mediano",
     duration: "1 h",
     price: 1060,
     image: "/images/dog-m.png",
@@ -130,7 +130,7 @@ export const SERVICES: Service[] = [
   {
     id: "bano-rg-largo",
     name: "Baño (RG - Pelo largo)",
-    description: "Tamaño de la mascota: 20 kg o más",
+    description: "Tamaño de la mascota: grande",
     duration: "1 h 15 min",
     price: 1420,
     image: "/images/dog-l.png",
