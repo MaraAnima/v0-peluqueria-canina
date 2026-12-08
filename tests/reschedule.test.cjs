@@ -19,7 +19,7 @@ function row(overrides = {}) {
 }
 
 function backend(bookings = [row()]) {
-  const state = { rows: [['headers'], ...bookings], emails: [], writes: 0, locked: false, sorts: 0 };
+  const state = { rows: [['headers'], ...bookings], emails: [], outbox: [], writes: 0, locked: false, sorts: 0 };
   const sheet = {
     getDataRange: () => ({ getValues: () => state.rows.map(values => [...values]) }),
     getLastRow: () => state.rows.length,
@@ -52,6 +52,16 @@ function backend(bookings = [row()]) {
       waitLock() { assert.equal(state.locked, false); state.locked = true; },
       releaseLock() { state.locked = false; }
     }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: key =>
+      key === 'TR_CORTE_EMAIL_OUTBOX_ID' ? state.outboxId : null }) },
+    SpreadsheetApp: { openById: id => {
+      assert.equal(id, state.outboxId);
+      if (state.failOutbox) throw new Error('Outbox unavailable');
+      return { getSheetByName: name => {
+        assert.equal(name, 'CorreosTurnos');
+        return { getLastRow: () => 1 + state.outbox.length, appendRow: row => state.outbox.push(row) };
+      } };
+    } },
     MailApp: { sendEmail(message) {
       if (state.failEmail) throw new Error('Email failed');
       state.emails.push(message);
@@ -185,6 +195,43 @@ test('ordinary booking, cancellation, and weekend schedules still work', () => {
   assert.deepEqual(api.get({ fecha: '2026-11-10' }).horarios, ['12:30', '14:00', '16:00']);
   assert.deepEqual(api.get({ fecha: '2026-11-14' }).horarios, ['09:00', '11:00', '13:00']);
   assert.deepEqual(api.get({ fecha: '2026-11-15' }).horarios, ['09:00', '11:00', '13:00']);
+});
+
+test('configured mail outbox queues confirmation, rescheduling, and cancellation without a direct send', () => {
+  const api = backend([]);
+  api.state.outboxId = 'private-outbox';
+  const created = api.post({ nombre: 'Test', telefono: 'test', email: 'test@example.invalid',
+    fecha: '2026-11-10', hora: '12:30', servicio: 'Bano', tamano: 'RP',
+    pelaje: 'Pelo corto', nombreMascota: 'Test' });
+  assert.equal(created.success, true);
+  assert.deepEqual(created.email, { success: true, queued: true });
+  assert.equal(created.whatsapp.success, true);
+  const changed = api.move({ id: created.reservaId });
+  assert.equal(changed.success, true);
+  assert.deepEqual(changed.email, { success: true, queued: true });
+  assert.equal(api.get({ action: 'cancelar', id: created.reservaId }).success, true);
+  assert.equal(api.state.emails.length, 0);
+
+  const events = api.state.outbox.map(([, status, json]) => {
+    assert.equal(status, 'PENDIENTE');
+    const event = JSON.parse(json);
+    assert.equal(event.to, 'test@example.invalid');
+    assert.ok(event.htmlBody.includes(created.reservaId));
+    return event.subject;
+  });
+  assert.deepEqual(events, ['Ha sido confirmada tu cita - TR Corte', 'Tu cita fue reagendada - TR Corte',
+    'Tu cita fue cancelada - TR Corte']);
+});
+
+test('an unavailable outbox does not roll back an appointment or send from the old account', () => {
+  const api = backend();
+  api.state.outboxId = 'private-outbox';
+  api.state.failOutbox = true;
+  const result = api.move();
+  assert.equal(result.success, true);
+  assert.equal(result.email.success, false);
+  assert.equal(api.state.rows[1][2], '2026-11-11');
+  assert.equal(api.state.emails.length, 0);
 });
 
 test('Saturday 11:00 is available for bookings and rescheduling', () => {

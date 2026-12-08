@@ -80,6 +80,7 @@ function setup() {
         return `${parts.day}/${parts.month}`;
       }
     },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
     MailApp: { sendEmail(message) {
       if (state.failEmail) throw new Error('Email failed');
       state.emails.push(message);

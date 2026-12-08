@@ -1458,9 +1458,11 @@ function renderReschedule() {
         <h3>Cita reagendada</h3>
         <p>${escaped(rescheduleDateLabel(state.result.fecha))} a las <strong>${escaped(state.result.hora)}</strong></p>
         <p>ID de reserva: <strong>${escaped(state.id)}</strong></p>
-        <p>${state.result.email?.success
-          ? 'Te enviamos la confirmación al correo de tu reserva.'
-          : 'El cambio quedó guardado. No se pudo enviar el correo de confirmación.'}</p>
+        <p>${state.result.email?.queued
+          ? 'La confirmación quedó programada para enviarse al correo de tu reserva.'
+          : state.result.email?.success
+            ? 'Te enviamos la confirmación al correo de tu reserva.'
+            : 'El cambio quedó guardado. No se pudo enviar el correo de confirmación.'}</p>
       </div>
       <button type="button" class="continue-btn" onclick="closeRescheduleScreen()">Volver al inicio</button>`;
     return;

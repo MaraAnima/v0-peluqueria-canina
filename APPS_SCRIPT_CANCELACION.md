@@ -4,6 +4,8 @@ La fuente de verdad para pegar en Google Apps Script es:
 
 `apps-script/Codigo.gs`
 
+El remitente corporativo de los correos de turno se configura aparte. Ver [preparacion y activacion del procesador de correos](apps-script/email-worker/README.md).
+
 ## Que incluye
 
 - Validacion de webhook Meta / WhatsApp con el token `5WtuSqoYeO4LKk1CQT2Xdwn0D3F8`.

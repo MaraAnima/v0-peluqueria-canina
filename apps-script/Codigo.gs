@@ -503,7 +503,7 @@ function sendEmailReagenda(reservation, fecha, hora) {
   try {
     const email = reservation.row[COL_EMAIL];
     if (!email) return { success: false };
-    MailApp.sendEmail({
+    return dispatchAppointmentEmail_({
       to: email,
       subject: 'Tu cita fue reagendada - ' + NEGOCIO,
       htmlBody: '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#243b53;">' +
@@ -516,7 +516,6 @@ function sendEmailReagenda(reservation, fecha, hora) {
         escapeHtml(reservation.row[6]) + '</p><p>Conserva el mismo ID para gestionar tu cita.</p>' +
         '<p>' + NEGOCIO + '</p></div>'
     });
-    return { success: true };
   } catch (error) {
     Logger.log('Error enviando email de reagenda: ' + error.toString());
     return { success: false };
@@ -524,6 +523,33 @@ function sendEmailReagenda(reservation, fecha, hora) {
 }
 
 // ==================== EMAILS ====================
+
+function dispatchAppointmentEmail_(message) {
+  const outboxId = trProp_('TR_CORTE_EMAIL_OUTBOX_ID').trim();
+  if (!outboxId) {
+    MailApp.sendEmail(message);
+    return { success: true };
+  }
+
+  const to = typeof message.to === 'string' ? message.to.trim() : '';
+  if (to.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) {
+    return { success: false, error: 'Email de destinatario no valido' };
+  }
+
+  const payload = JSON.stringify({ to: to, subject: message.subject, htmlBody: message.htmlBody });
+  if (payload.length > 49000) return { success: false, error: 'Correo demasiado largo' };
+
+  try {
+    const outbox = SpreadsheetApp.openById(outboxId).getSheetByName('CorreosTurnos');
+    if (!outbox || outbox.getLastRow() < 1) throw new Error('Cola no inicializada');
+    const now = new Date();
+    outbox.appendRow([now, 'PENDIENTE', payload, now]);
+    return { success: true, queued: true };
+  } catch (error) {
+    Logger.log('No se pudo escribir en la cola de correos de turnos.');
+    return { success: false, error: 'No se pudo encolar el correo' };
+  }
+}
 
 function sendEmailConfirmation(data, reservaId) {
   try {
@@ -554,8 +580,7 @@ function sendEmailConfirmation(data, reservaId) {
         '<p>- ' + NEGOCIO + '</p>' +
       '</div>';
 
-    MailApp.sendEmail({ to: data.email, subject: asunto, htmlBody: htmlBody });
-    return { success: true };
+    return dispatchAppointmentEmail_({ to: data.email, subject: asunto, htmlBody: htmlBody });
   } catch (error) {
     Logger.log('Error enviando email de confirmacion: ' + error.toString());
     return { success: false, error: error.toString() };
@@ -578,8 +603,7 @@ function sendEmailCancelacion(reserva, reservaId) {
         '<p>- ' + NEGOCIO + '</p>' +
       '</div>';
 
-    MailApp.sendEmail({ to: reserva.email, subject: asunto, htmlBody: htmlBody });
-    return { success: true };
+    return dispatchAppointmentEmail_({ to: reserva.email, subject: asunto, htmlBody: htmlBody });
   } catch (error) {
     Logger.log('Error enviando email de cancelacion: ' + error.toString());
     return { success: false, error: error.toString() };
