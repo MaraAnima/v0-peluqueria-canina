@@ -25,7 +25,7 @@ function bookingForm() {
       sent.push(JSON.parse(options.body));
       return { json: async () => ({ error: 'Stopped by test' }) };
     }
-    return { json: async () => ({ horarios: ['12:30'] }) };
+    return { json: async () => ({ horarios: ['12:45'] }) };
   };
   const ctx = vm.createContext({ Date, document, fetch, console });
   vm.runInContext(source, ctx);
@@ -35,7 +35,7 @@ function bookingForm() {
   const data = vm.runInContext('bookingData', ctx);
   Object.assign(data, {
     date: new Date(2030, 10, 11, 12),
-    time: '12:30',
+    time: '12:45',
     size: vm.runInContext("SIZES.find(size => size.id === 'bano-rp')", ctx),
   });
   document.getElementById('pet-name').value = 'Luna';

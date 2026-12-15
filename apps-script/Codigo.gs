@@ -1,9 +1,10 @@
 // ==================== CONFIGURACION ====================
 const SPREADSHEET_ID = '11rzRToVwRoBOVNr-G0KYV7gi_NCUEmBG2UsMhydc3Cg';
 const SHEET_NAME = 'Reservas';
-const SMALL_MEDIUM_TIME_SLOT = '12:30';
+const SMALL_MEDIUM_TIME_SLOT = '12:45';
+const PREVIOUS_FIRST_WEEKDAY_SLOT = '12:30';
 const TIME_SLOTS_WEEKDAY = [SMALL_MEDIUM_TIME_SLOT, '14:00', '16:00'];
-const SMALL_MEDIUM_SLOT_MESSAGE = 'El turno de las 12:30 es solo para perros chicos o medianos.';
+const SMALL_MEDIUM_SLOT_MESSAGE = 'El turno de las ' + SMALL_MEDIUM_TIME_SLOT + ' es solo para perros chicos o medianos.';
 const LEGACY_WEEKDAY_SLOT_MINUTES = 120;
 const TIME_SLOTS_SATURDAY = ['09:00', '11:00', '13:00'];
 const TIME_SLOTS_SUNDAY = ['09:00', '11:00', '13:00'];
@@ -226,8 +227,12 @@ function getAvailableSlots(fecha, excludedReservationId) {
 
   // Current slots block themselves; keep the overlap buffer for off-grid bookings.
   const usesWeekdaySlots = horariosDelDia === TIME_SLOTS_WEEKDAY;
+  // Existing 12:30 bookings occupy the replacement slot without blocking 14:00.
+  const occupiedSlots = usesWeekdaySlots
+    ? horariosOcupados.map(hora => hora === PREVIOUS_FIRST_WEEKDAY_SLOT ? SMALL_MEDIUM_TIME_SLOT : hora)
+    : horariosOcupados;
   return horariosDelDia
-    .filter(slot => !horariosOcupados.some(hora =>
+    .filter(slot => !occupiedSlots.some(hora =>
       hora === slot || (usesWeekdaySlots && !horariosDelDia.includes(hora) &&
         Math.abs(timeToMinutes(hora) - timeToMinutes(slot)) < LEGACY_WEEKDAY_SLOT_MINUTES)
     ))

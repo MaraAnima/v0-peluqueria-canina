@@ -77,7 +77,7 @@ test('frequently asked questions have a linked, crawlable page', () => {
   assert.equal((section[0].match(/<details>/g) || []).length, 9);
   for (const text of ['¿Dónde queda la peluquería canina TR Corte?',
     'Av. Pérez Butler esquina Eduardo Fabini', '¿Qué horarios tienen los turnos de peluquería?',
-    'href="/#ubicacion"', 'El turno de las 12:30 es solo para perros chicos o medianos.',
+    'href="/#ubicacion"', 'El turno de las 12:45 es solo para perros chicos o medianos.',
     '¿Cómo reservo un turno', '¿Qué pasa si mi mascota tiene nudos?',
     '¿Cómo puedo cancelar o reagendar mi cita?', '¿Puedo llevar dos perros al mismo tiempo?',
     'Podés traer dos perros de raza pequeña juntos para el baño. Los bañamos de a uno.',
