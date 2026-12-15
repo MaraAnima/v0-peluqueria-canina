@@ -9,9 +9,11 @@ const backendCode = fs.readFileSync(process.env.RESCHEDULE_SCRIPT_PATH ||
   path.join(root, 'apps-script/Codigo.gs'), 'utf8');
 const frontendCode = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
 const id = 'TR-TEST-001';
+const monday = '2026-11-09';
+const tuesday = '2026-11-10';
 
 function row(overrides = {}) {
-  const values = [id, 'created', '2026-11-10', '12:30', 'Cliente de prueba',
+  const values = [id, 'created', monday, '12:30', 'Cliente de prueba',
     'test', 'Bano', 'RP', 'Pelo corto', 'Mascota de prueba', '', '1 h', 720,
     'Perfume', 'NO', '', 'original@example.invalid', 'Confirmada'];
   for (const [index, value] of Object.entries(overrides)) values[index] = value;
@@ -76,7 +78,7 @@ function backend(bookings = [row()]) {
     get: params => JSON.parse(ctx.doGet({ parameter: params }).getContent()),
     post: data => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(data) } }).getContent()),
     move: changes => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({
-      action: 'reagendar', id, fechaActual: '2026-11-10', horaActual: '12:30',
+      action: 'reagendar', id, fechaActual: monday, horaActual: '12:30',
       fecha: '2026-11-11', hora: '14:00', ...changes
     }) } }).getContent())
   };
@@ -105,18 +107,18 @@ test('move preserves ID and metadata, releases old slot, and emails original add
   const after = [...api.state.rows[1]];
   for (const index of [2, 3, 15]) after[index] = before[index];
   assert.deepEqual(after, before);
-  assert.ok(Array.from(api.ctx.getAvailableSlots('2026-11-10')).includes('12:30'));
+  assert.ok(Array.from(api.ctx.getAvailableSlots(monday)).includes('12:30'));
   assert.ok(!Array.from(api.ctx.getAvailableSlots('2026-11-11')).includes('14:00'));
   assert.equal(api.state.emails[0].to, 'original@example.invalid');
   assert.match(api.state.emails[0].htmlBody, /11\/11\/2026/);
-  assert.match(api.state.emails[0].htmlBody, /10\/11\/2026/);
+  assert.match(api.state.emails[0].htmlBody, /09\/11\/2026/);
 });
 
 test('same-day availability ignores only the matching appointment', () => {
   const api = backend([row(), row({ 0: 'TR-OTHER-001', 3: '16:00' })]);
-  const available = api.get({ action: 'consultarReagenda', id, fecha: '2026-11-10' }).horarios;
+  const available = api.get({ action: 'consultarReagenda', id, fecha: monday }).horarios;
   assert.deepEqual(available, ['12:30', '14:00']);
-  assert.equal(api.move({ fecha: '2026-11-10' }).success, true);
+  assert.equal(api.move({ fecha: monday }).success, true);
 });
 
 test('deslanado moves both slots and cannot be downgraded by the request', () => {
@@ -126,14 +128,14 @@ test('deslanado moves both slots and cannot be downgraded by the request', () =>
   assert.equal(api.state.rows[1][14], 'SI');
   assert.equal(api.state.rows[1][15], '14:00');
   assert.deepEqual(Array.from(api.ctx.getAvailableSlots('2026-11-11')), ['16:00']);
-  assert.deepEqual(Array.from(api.ctx.getAvailableSlots('2026-11-10')), ['12:30', '14:00', '16:00']);
+  assert.deepEqual(Array.from(api.ctx.getAvailableSlots(monday)), ['12:30', '14:00', '16:00']);
 });
 
 test('failed validation never releases the old booking or sends email', () => {
   for (const changes of [
     { fecha: '2027-02-30' }, { fecha: '2026-12-25' }, { fecha: '2026-11-06' },
     { fecha: '2026-11-07', hora: '09:00' }, { hora: '11:00' }, { hora: '25:00' },
-    { fecha: '2026-11-10', hora: '12:30' }, { fechaActual: '2026-11-09' }
+    { fecha: monday, hora: '12:30' }, { fechaActual: tuesday }
   ]) {
     const api = backend();
     const before = structuredClone(api.state.rows);
@@ -187,21 +189,46 @@ test('sheet and email failures do not create duplicate appointments', () => {
 test('ordinary booking, cancellation, and weekend schedules still work', () => {
   const api = backend([]);
   const created = api.post({ nombre: 'Test', telefono: 'test', email: 'test@example.invalid',
-    fecha: '2026-11-10', hora: '12:30', servicio: 'Bano', tamano: 'RP',
+    fecha: monday, hora: '12:30', servicio: 'Bano', tamano: 'RP',
     pelaje: 'Pelo corto', nombreMascota: 'Test' });
   assert.equal(created.success, true, JSON.stringify(created));
   const createdId = api.state.rows[1][0];
   assert.equal(api.get({ action: 'cancelar', id: createdId }).success, true);
-  assert.deepEqual(api.get({ fecha: '2026-11-10' }).horarios, ['12:30', '14:00', '16:00']);
+  for (const fecha of [monday, '2026-11-11', '2026-11-12', '2026-11-13']) {
+    assert.deepEqual(api.get({ fecha }).horarios, ['12:30', '14:00', '16:00']);
+  }
   assert.deepEqual(api.get({ fecha: '2026-11-14' }).horarios, ['09:00', '11:00', '13:00']);
   assert.deepEqual(api.get({ fecha: '2026-11-15' }).horarios, ['09:00', '11:00', '13:00']);
+});
+
+test('web booking and rescheduling reject Tuesdays without writing or sending email', () => {
+  const api = backend();
+  const before = structuredClone(api.state.rows);
+  assert.deepEqual(api.get({ fecha: tuesday }).horarios, []);
+  assert.deepEqual(api.get({ action: 'consultarReagenda', id, fecha: tuesday }).horarios, []);
+  const result = api.post({ nombre: 'Test', telefono: 'test', email: 'test@example.invalid',
+    fecha: tuesday, hora: '14:00', servicio: 'Bano', tamano: 'RP',
+    pelaje: 'Pelo corto', nombreMascota: 'Test' });
+  assert.match(result.error, /dia no esta disponible/);
+  assert.ok(api.move({ fecha: tuesday }).error);
+  assert.deepEqual(api.state.rows, before);
+  assert.equal(api.state.emails.length, 0);
+});
+
+test('existing Tuesday turns can still be looked up, moved to an open day or cancelled', () => {
+  const moved = backend([row({ 2: tuesday })]);
+  assert.equal(moved.get({ action: 'consultarReagenda', id }).reserva.fecha, tuesday);
+  assert.equal(moved.move({ fechaActual: tuesday }).success, true);
+  const cancelled = backend([row({ 2: tuesday })]);
+  assert.equal(cancelled.get({ action: 'cancelar', id }).success, true);
+  assert.equal(cancelled.state.rows[1][17], 'Cancelada');
 });
 
 test('configured mail outbox queues confirmation, rescheduling, and cancellation without a direct send', () => {
   const api = backend([]);
   api.state.outboxId = 'private-outbox';
   const created = api.post({ nombre: 'Test', telefono: 'test', email: 'test@example.invalid',
-    fecha: '2026-11-10', hora: '12:30', servicio: 'Bano', tamano: 'RP',
+    fecha: monday, hora: '12:30', servicio: 'Bano', tamano: 'RP',
     pelaje: 'Pelo corto', nombreMascota: 'Test' });
   assert.equal(created.success, true);
   assert.deepEqual(created.email, { success: true, queued: true });
@@ -247,7 +274,7 @@ test('Saturday 11:00 is available for bookings and rescheduling', () => {
 });
 
 test('weekday 12:30 and 14:00 can both be booked unless the service needs the next slot', () => {
-  const fecha = '2026-11-10';
+  const fecha = monday;
   for (const [occupied, remaining] of [['12:30', '14:00'], ['14:00', '12:30']]) {
     const api = backend([row({ 3: occupied })]);
     assert.deepEqual(api.get({ fecha }).horarios, [remaining, '16:00']);
@@ -255,7 +282,7 @@ test('weekday 12:30 and 14:00 can both be booked unless the service needs the ne
 });
 
 test('old or manual weekday reservations still protect overlapping new slots', () => {
-  const fecha = '2026-11-10';
+  const fecha = monday;
   const oldStart = backend([row({ 3: '12:00' })]);
   assert.deepEqual(oldStart.get({ fecha }).horarios, ['14:00', '16:00']);
   const offGrid = backend([row({ 3: '13:00' })]);
@@ -267,7 +294,7 @@ test('web booking accepts only small and medium dogs at 12:30', () => {
   for (const [tamano, allowed] of [['RP', true], ['RM', true], ['Chico', true], ['Mediano', true],
     ['RG', false], ['Grande', false], ['Desconocido', false]]) {
     const api = backend([]);
-    const result = api.post({ nombre: 'Test', telefono: 'test', fecha: '2026-11-10', hora: '12:30',
+    const result = api.post({ nombre: 'Test', telefono: 'test', fecha: monday, hora: '12:30',
       servicio: 'Bano', tamano, pelaje: 'Pelo corto', nombreMascota: 'Test' });
     if (allowed) assert.equal(result.success, true, tamano);
     else assert.match(result.error, /solo para perros chicos o medianos/);
@@ -301,10 +328,23 @@ function frontend(fetch) {
   return { ctx, document, state: () => vm.runInContext('rescheduleState', ctx) };
 }
 
+test('booking and rescheduling calendars disable Tuesday without disabling the rest of the week', () => {
+  const app = frontend();
+  const date = new Date(2030, 10, 12);
+  assert.equal(app.ctx.isUnavailableDate(date), true);
+  assert.deepEqual(Array.from(app.ctx.getTimeSlotsByDate(date)), []);
+  for (const handler of ['selectDate', 'selectRescheduleDate']) {
+    const calendar = app.ctx.renderCalendar(date, null, 'changeMonth', handler);
+    assert.match(calendar, /Los martes no hay turnos\./);
+    assert.match(calendar, new RegExp(`disabled\\s+onclick="${handler}\\(2030, 10, 12\\)"`));
+    assert.doesNotMatch(calendar, new RegExp(`disabled\\s+onclick="${handler}\\(2030, 10, 13\\)"`));
+  }
+});
+
 test('booking UI offers 12:30 only for eligible sizes and explains why', async () => {
   const app = frontend(async () => ({ json: async () => ({ horarios: ['12:00', '12:30', '14:00', '16:00'] }) }));
   vm.runInContext("currentStep = 6; bookingData.size = { size: 'RM' };", app.ctx);
-  await app.ctx.selectDate(2030, 10, 12);
+  await app.ctx.selectDate(2030, 10, 13);
   const container = app.document.getElementById('step-content');
   assert.deepEqual(Array.from(app.ctx.getSelectableSlots()), ['12:30', '14:00', '16:00']);
   assert.match(container.innerHTML, /solo para perros chicos o medianos/);
@@ -334,8 +374,8 @@ test('frontend discards late availability responses', async () => {
   state.id = id;
   state.reservation = { id, fecha: '2030-11-10', hora: '12:00', mascota: '<img onerror=bad>', servicio: 'Bano', deslanado: false };
   const first = app.ctx.selectRescheduleDate(2030, 10, 11);
-  const second = app.ctx.selectRescheduleDate(2030, 10, 12);
-  pending[1]({ json: async () => ({ success: true, reserva: state.reservation, fecha: '2030-11-12', horarios: ['14:00'] }) });
+  const second = app.ctx.selectRescheduleDate(2030, 10, 13);
+  pending[1]({ json: async () => ({ success: true, reserva: state.reservation, fecha: '2030-11-13', horarios: ['14:00'] }) });
   await second;
   pending[0]({ json: async () => ({ success: true, reserva: state.reservation, fecha: '2030-11-11', horarios: ['12:30'] }) });
   await first;
@@ -348,7 +388,7 @@ test('ambiguous network failure requires looking up the ID again', async () => {
   const app = frontend(async () => { writes++; throw new Error('Disconnected'); });
   app.ctx.openRescheduleScreen();
   const state = app.state();
-  Object.assign(state, { id, reservation: { fecha: '2030-11-10', hora: '12:00' }, date: new Date(2030, 10, 12), time: '14:00', slots: ['14:00'] });
+  Object.assign(state, { id, reservation: { fecha: '2030-11-10', hora: '12:00' }, date: new Date(2030, 10, 13), time: '14:00', slots: ['14:00'] });
   await app.ctx.confirmReschedule();
   assert.equal(state.reservation, null);
   assert.equal(state.saving, false);

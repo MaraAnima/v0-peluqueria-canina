@@ -81,6 +81,11 @@ function doPost(e) {
       }
     }
 
+    const slotsDelDia = isValidReservationDate(data.fecha) ? getTimeSlotsByDate(data.fecha) : [];
+    if (!slotsDelDia.length) {
+      return createJsonResponse({ error: 'Ese dia no esta disponible para reservas.', horariosDisponibles: [] });
+    }
+
     if (!isSizeAllowedForSlot(data.hora, data.tamano)) {
       return createJsonResponse({ error: SMALL_MEDIUM_SLOT_MESSAGE });
     }
@@ -94,7 +99,6 @@ function doPost(e) {
     }
 
     if (data.deslanado) {
-      const slotsDelDia = getTimeSlotsByDate(data.fecha);
       const idx = slotsDelDia.indexOf(data.hora);
       const siguiente = slotsDelDia[idx + 1];
 
@@ -186,14 +190,12 @@ function isMetaWebhookPayload(data) {
 
 function getAvailableSlots(fecha, excludedReservationId) {
   if (!isValidReservationDate(fecha) || isPastReservationTime(fecha, '23:59')) return [];
+  const horariosDelDia = getTimeSlotsByDate(fecha);
+  if (!horariosDelDia.length) return [];
+
   const sheet = getSheet();
   const data = sheet.getDataRange().getValues();
   const horariosOcupados = [];
-  const horariosDelDia = getTimeSlotsByDate(fecha);
-
-  if (horariosDelDia.length === 0) {
-    return [];
-  }
 
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
@@ -827,7 +829,7 @@ function getTimeSlotsByDate(fecha) {
   const dayOfWeek = dateObj.getDay();
   const dateKey = String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
 
-  if (BLOCKED_DATES.includes(dateKey)) {
+  if (dayOfWeek === 2 || BLOCKED_DATES.includes(dateKey)) {
     return [];
   }
 

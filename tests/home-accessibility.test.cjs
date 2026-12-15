@@ -22,3 +22,13 @@ test('pricing controls have larger touch targets and optional high contrast', ()
   assert.match(css, /\.pricing-dot::before\s*\{[^}]*width:\s*10px;[^}]*height:\s*10px;/);
   assert.match(css, /@media\s*\(prefers-contrast:\s*more\)/);
 });
+
+test('home and FAQ show the same weekly hours and explain the Tuesday closure', () => {
+  for (const page of ['index.html', 'preguntas-frecuentes.html']) {
+    const html = read(page);
+    assert.ok(html.includes('Lunes, miércoles, jueves y viernes: 12:30, 14:00 y 16:00.'));
+    assert.ok(html.includes('Sábados y domingos: 9:00, 11:00 y 13:00.'));
+    assert.ok(html.includes('Los martes no hay turnos.'));
+    assert.ok(html.includes('El turno de las 12:30 es solo para perros chicos o medianos.'));
+  }
+});

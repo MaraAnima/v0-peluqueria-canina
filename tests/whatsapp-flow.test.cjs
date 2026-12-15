@@ -6,9 +6,11 @@ const vm = require('node:vm');
 
 const code = fs.readFileSync(process.env.RESCHEDULE_SCRIPT_PATH ||
   path.resolve(__dirname, '../apps-script/Codigo.gs'), 'utf8');
+const monday = '2026-11-09';
+const tuesday = '2026-11-10';
 
 function booking(overrides = {}) {
-  return { fecha: '2026-11-10', hora: '12:30', nombre: 'Test', telefono: 'test',
+  return { fecha: monday, hora: '12:30', nombre: 'Test', telefono: 'test',
     servicio: 'Bano', tamano: 'Chico', pelaje: 'Corto', nombreMascota: 'Test', ...overrides };
 }
 
@@ -224,7 +226,7 @@ test('the abbreviated deslanado and haircut service also blocks the following sl
 test('invalid, past, holiday, elapsed and out-of-schedule slots are rejected without saving', () => {
   for (const [fecha, hora] of [
     ['2026-02-31', '12:30'], ['2026-11-06', '12:30'], ['2026-12-25', '12:30'],
-    ['2026-11-10', '12:00'],
+    [monday, '12:00'], [tuesday, '14:00'],
     ['2026-11-07', '09:00'], ['2026-11-07', '12:00'], ['2026-11-08', '15:00']
   ]) {
     const { state, save } = setup();
@@ -233,6 +235,14 @@ test('invalid, past, holiday, elapsed and out-of-schedule slots are rejected wit
     assert.equal(state.confirmations.length, 0);
     assert.equal(state.locked, false);
   }
+});
+
+test('WhatsApp omits Tuesdays from the booking date menu', () => {
+  const { ctx } = setup();
+  const dates = Array.from(ctx.trBuildAvailableDateOptions_(7, 7, booking()), option => option.value);
+  assert.ok(dates.includes(monday));
+  assert.ok(!dates.includes(tuesday));
+  assert.ok(dates.includes('2026-11-11'));
 });
 
 test('WhatsApp offers Saturday 11:00 and deslanado blocks the following slot', () => {
@@ -286,7 +296,7 @@ test('WhatsApp rejects a stale 12:30 choice for a large dog and offers later tim
 
 function rescheduleSession(overrides = {}) {
   const api = setup();
-  const row = ['TR-TEST-001', 'created', '2026-11-10', '12:30', 'Test', '099123456',
+  const row = ['TR-TEST-001', 'created', monday, '12:30', 'Test', '099123456',
     'Bano', 'Chico', 'Corto', 'Test', 'Notes', '1 h', 720, 'Perfume', 'NO', '',
     'original@example.invalid', 'Confirmada', 'Operator', api.ctx.reservationCommissionFormula()];
   for (const [index, value] of Object.entries(overrides)) row[index] = value;
@@ -306,7 +316,7 @@ test('WhatsApp rescheduling keeps the original occupied until the new slot is co
   api.input('*tr-test-001*');
   assert.equal(api.state.conversation['Bot State'], 'esperando_reagenda_fecha');
   assert.deepEqual(api.state.rows[1], before);
-  assert.ok(!api.ctx.getAvailableSlots('2026-11-10').includes('12:30'));
+  assert.ok(!api.ctx.getAvailableSlots(monday).includes('12:30'));
   api.input('2026-11-11');
   assert.equal(api.state.conversation['Bot State'], 'esperando_reagenda_hora');
   api.input('14:00');
@@ -314,7 +324,7 @@ test('WhatsApp rescheduling keeps the original occupied until the new slot is co
   assert.deepEqual(api.state.rows[1], before);
   assert.equal(api.state.emails.length, 0);
   const preview = api.state.lists.at(-1);
-  assert.match(preview.text, /Turno anterior: 10\/11\/2026 a las 12:30/);
+  assert.match(preview.text, /Turno anterior: 09\/11\/2026 a las 12:30/);
   assert.match(preview.text, /Nuevo turno: 11\/11\/2026 a las 14:00/);
   assert.deepEqual(Array.from(preview.buttons, button => button.title), ['Confirmar cambio', 'Elegir otro turno', 'Mantener turno']);
   api.input('Confirmar cambio');
@@ -326,7 +336,7 @@ test('WhatsApp rescheduling keeps the original occupied until the new slot is co
   const after = [...api.state.rows[1]];
   for (const index of [2, 3, 15]) after[index] = before[index];
   assert.deepEqual(after, before);
-  assert.ok(api.ctx.getAvailableSlots('2026-11-10').includes('12:30'));
+  assert.ok(api.ctx.getAvailableSlots(monday).includes('12:30'));
   assert.equal(api.state.emails.length, 1);
   assert.equal(api.state.emails[0].to, 'original@example.invalid');
   assert.equal(api.state.conversation.Estado, 'Resuelto');
@@ -352,7 +362,7 @@ test('rescheduling rejects missing, cancelled, started and other-phone reservati
 test('same-day rescheduling excludes only itself and does not offer the unchanged slot', () => {
   const api = rescheduleSession();
   api.input('TR-TEST-001');
-  api.input('2026-11-10');
+  api.input(monday);
   assert.deepEqual(api.data().slots, ['14:00', '16:00']);
   api.input('12:30');
   assert.equal(api.state.writes, 0);
@@ -365,7 +375,7 @@ test('same-day rescheduling excludes only itself and does not offer the unchange
 test('deslanado can move backward into its released block and keeps the extra slot', () => {
   const api = rescheduleSession({ 3: '14:00', 6: 'Bano + desl. y corte', 14: 'SI', 15: '16:00' });
   api.input('TR-TEST-001');
-  api.input('2026-11-10');
+  api.input(monday);
   assert.deepEqual(api.data().slots, ['12:30']);
   api.input('12:30');
   assert.equal(api.state.rows[1][3], '14:00');
@@ -373,7 +383,7 @@ test('deslanado can move backward into its released block and keeps the extra sl
   api.input('Si');
   assert.equal(api.state.rows[1][3], '12:30');
   assert.equal(api.state.rows[1][15], '14:00');
-  assert.ok(api.ctx.getAvailableSlots('2026-11-10').includes('16:00'));
+  assert.ok(api.ctx.getAvailableSlots(monday).includes('16:00'));
 });
 
 test('a slot taken during rescheduling refreshes choices without releasing the original', () => {
@@ -385,7 +395,7 @@ test('a slot taken during rescheduling refreshes choices without releasing the o
   assert.equal(JSON.parse(competing.getContent()).success, true);
   api.input('Confirmar');
   assert.equal(api.state.writes, 0);
-  assert.equal(api.state.rows[1][2], '2026-11-10');
+  assert.equal(api.state.rows[1][2], monday);
   assert.equal(api.state.rows[1][3], '12:30');
   assert.equal(api.state.conversation['Bot State'], 'esperando_reagenda_hora');
   assert.deepEqual(api.data().slots, ['12:30', '16:00']);
@@ -409,10 +419,10 @@ test('a concurrent date or phone change forces a new ID lookup instead of overwr
   }
 });
 
-test('closed or invalid dates and last deslanado starts are not offered for rescheduling', () => {
+test('Tuesdays, other closed or invalid dates and last deslanado starts are not offered for rescheduling', () => {
   const api = rescheduleSession({ 14: 'SI', 15: '14:00' });
   api.input('TR-TEST-001');
-  for (const date of ['2026-12-25', '2026-02-31', '2026-11-06']) {
+  for (const date of [tuesday, '2026-12-25', '2026-02-31', '2026-11-06']) {
     api.input(date);
     assert.equal(api.state.conversation['Bot State'], 'esperando_reagenda_fecha');
     assert.equal(api.state.writes, 0);
@@ -482,7 +492,7 @@ test('unknown answers or old confirmation buttons never move the reservation', (
     assert.equal(api.state.writes, 0);
     assert.equal(api.state.emails.length, 0);
     assert.equal(api.state.conversation['Bot State'], 'esperando_reagenda_confirmacion');
-    assert.match(api.state.lists.at(-1).text, /Turno anterior: 10\/11\/2026 a las 12:30/);
+    assert.match(api.state.lists.at(-1).text, /Turno anterior: 09\/11\/2026 a las 12:30/);
     assert.match(api.state.lists.at(-1).text, /Nuevo turno: 11\/11\/2026 a las 14:00/);
   }
 });

@@ -11,7 +11,8 @@ El remitente corporativo de los correos de turno se configura aparte. Ver [prepa
 - Validacion de webhook Meta / WhatsApp con el token `5WtuSqoYeO4LKk1CQT2Xdwn0D3F8`.
 - Reservas por Google Sheets en la hoja `Reservas`.
 - Horarios:
-  - Lunes a viernes (incluidos los martes): `12:30`, `14:00`, `16:00`.
+  - Lunes, miercoles, jueves y viernes: `12:30`, `14:00`, `16:00`.
+  - Martes: sin turnos nuevos ni reagendas hacia ese dia.
   - El turno de `12:30` solo admite perros chicos o medianos al reservar o reagendar, por web o WhatsApp.
   - Sabados: `09:00`, `11:00`, `13:00`.
   - Domingos: `09:00`, `11:00`, `13:00`.

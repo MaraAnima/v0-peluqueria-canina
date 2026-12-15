@@ -146,7 +146,7 @@ function getDateKey(date) {
 }
 
 function isUnavailableDate(date) {
-  return BLOCKED_DATES.has(getDateKey(date));
+  return date.getDay() === 2 || BLOCKED_DATES.has(getDateKey(date));
 }
 
 function getTimeSlotsByDate(date) {
@@ -827,6 +827,7 @@ function renderCalendar(monthDate, selectedDate, monthHandler, dateHandler) {
 
   return `
     <div class="calendar-container">
+      <p class="slot-hint">Los martes no hay turnos.</p>
       <div class="calendar-header">
         <button type="button" class="calendar-nav" aria-label="Mes anterior" onclick="${monthHandler}(-1)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
