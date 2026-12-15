@@ -993,7 +993,7 @@ function renderPetStep(container) {
     <p class="step-subtitle">Queremos conocer mejor a tu mascota</p>
     <div class="pet-notice">
       <span class="pet-notice-icon" aria-hidden="true">!</span>
-      <span>Podés traer dos perros de raza pequeña juntos para el baño. Los bañamos de a uno. Para traer a los dos, coordiná por <a href="https://wa.me/59897089390" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</span>
+      <span>Podés traer dos perros de raza pequeña juntos para el baño. Los bañamos de a uno. Para traer a los dos, coordiná por <a href="https://wa.me/59896235307" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</span>
     </div>
     
     <div class="form-group">

@@ -80,7 +80,8 @@ test('frequently asked questions have a linked, crawlable page', () => {
     'href="/#ubicacion"', 'El turno de las 12:30 entre semana es solo para perros chicos o medianos.',
     '¿Cómo reservo un turno', '¿Qué pasa si mi mascota tiene nudos?',
     '¿Cómo puedo cancelar o reagendar mi cita?', '¿Puedo llevar dos perros al mismo tiempo?',
-    'Podés traer dos perros de raza pequeña juntos para el baño. Los bañamos de a uno.']) {
+    'Podés traer dos perros de raza pequeña juntos para el baño. Los bañamos de a uno.',
+    'Para traer a los dos, coordiná por <a href="https://wa.me/59896235307"']) {
     assert.ok(section[0].includes(text));
   }
 });
