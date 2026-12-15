@@ -991,7 +991,10 @@ function renderPetStep(container) {
   container.innerHTML = `
     <h2 class="step-title">Contanos sobre tu peludo</h2>
     <p class="step-subtitle">Queremos conocer mejor a tu mascota</p>
-    <div class="pet-notice"><span class="pet-notice-icon" aria-hidden="true">!</span><span>Solo aceptamos una mascota por turno.</span></div>
+    <div class="pet-notice">
+      <span class="pet-notice-icon" aria-hidden="true">!</span>
+      <span>Podés traer dos perros de raza pequeña juntos para el baño. Los bañamos de a uno. Para traer a los dos, coordiná por <a href="https://wa.me/59897089390" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</span>
+    </div>
     
     <div class="form-group">
       <label class="form-label" for="pet-name">¿Cómo se llama tu mascota? <span style="color: #ef4444;">*</span></label>
