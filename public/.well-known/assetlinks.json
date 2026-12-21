@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uy.com.turacion.marcas",
+      "sha256_cert_fingerprints": [
+        "4E:53:AF:BF:A9:D1:9C:36:CB:BC:EA:8B:71:CE:D0:FE:58:34:F0:0B:C7:C5:F5:A9:EE:F8:C2:01:8F:0E:30:01"
+      ]
+    }
+  }
+]
