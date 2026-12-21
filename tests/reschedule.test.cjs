@@ -215,6 +215,34 @@ test('web booking and rescheduling reject Tuesdays without writing or sending em
   assert.equal(api.state.emails.length, 0);
 });
 
+test('December 24 and 31, 2026 keep the early slots but reject new or moved bookings at 16:00', () => {
+  const api = backend();
+  const before = structuredClone(api.state.rows);
+  for (const fecha of ['2026-12-24', '2026-12-31']) {
+    assert.deepEqual(api.get({ fecha }).horarios, ['12:45', '14:00']);
+    assert.deepEqual(api.get({ action: 'consultarReagenda', id, fecha }).horarios, ['12:45', '14:00']);
+    const result = api.post({ nombre: 'Test', telefono: 'test', email: 'test@example.invalid',
+      fecha, hora: '16:00', servicio: 'Bano', tamano: 'RP', pelaje: 'Corto', nombreMascota: 'Test' });
+    assert.ok(result.error);
+    assert.deepEqual(result.horariosDisponibles, ['12:45', '14:00']);
+    assert.ok(api.move({ fecha, hora: '16:00' }).error);
+  }
+  for (const fecha of ['2026-12-23', '2026-12-30', '2027-12-24', '2027-12-31']) {
+    assert.deepEqual(api.get({ fecha }).horarios, ['12:45', '14:00', '16:00']);
+  }
+  assert.deepEqual(api.state.rows, before);
+  assert.equal(api.state.emails.length, 0);
+});
+
+test('the shortened schedule preserves existing reservations and legacy weekday slot handling', () => {
+  const fecha = '2026-12-24';
+  const existing = backend([row({ 2: fecha, 3: '16:00' })]);
+  assert.deepEqual(existing.get({ fecha }).horarios, ['12:45', '14:00']);
+  assert.equal(existing.get({ action: 'consultarReagenda', id }).reserva.hora, '16:00');
+  const legacy = backend([row({ 2: fecha, 3: '12:30' })]);
+  assert.deepEqual(legacy.get({ fecha }).horarios, ['14:00']);
+});
+
 test('existing Tuesday turns can still be looked up, moved to an open day or cancelled', () => {
   const moved = backend([row({ 2: tuesday })]);
   assert.equal(moved.get({ action: 'consultarReagenda', id }).reserva.fecha, tuesday);

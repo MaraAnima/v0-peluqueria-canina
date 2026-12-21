@@ -108,6 +108,18 @@ function setup() {
   return { ctx, state, records, save };
 }
 
+test('WhatsApp respects the shortened end-of-year schedule, including the next slot for deslanado', () => {
+  const { ctx, state, save } = setup();
+  for (const fecha of ['2026-12-24', '2026-12-31']) {
+    const data = booking({ fecha });
+    assert.deepEqual(Array.from(ctx.trAvailableReservationSlots_(data, fecha)), ['12:45', '14:00']);
+    assert.deepEqual(Array.from(ctx.trAvailableReservationSlots_({ ...data, deslanado: true }, fecha)), ['12:45']);
+    save(booking({ fecha, hora: '16:00' }));
+  }
+  assert.equal(state.rows.length, 1);
+  assert.equal(state.confirmations.length, 0);
+});
+
 test('menu accepts button IDs, conditions, labels, accents and numbered options', () => {
   const { ctx } = setup();
   for (const text of ['schedule', 'Agendar', 'AGENDAR TURNO', 'agenda', '1']) {

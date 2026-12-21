@@ -17,6 +17,7 @@ El remitente corporativo de los correos de turno se configura aparte. Ver [prepa
   - Una reserva existente a las `12:30` conserva su hora y bloquea el turno de `12:45` de ese dia.
   - Sabados: `09:00`, `11:00`, `13:00`.
   - Domingos: `09:00`, `11:00`, `13:00`.
+  - Excepcion de fin de ano 2026: el `12-24` y el `12-31` no se ofrece el turno de `16:00`; siguen `12:45` y `14:00`.
 - Dias bloqueados todos los anos: `01-01`, `05-01`, `07-18`, `08-25`, `12-25`.
 - Si la fecha elegida es hoy, no acepta horarios que ya empezaron.
 - Deslanado bloquea el turno siguiente.
