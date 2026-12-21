@@ -34,6 +34,7 @@ const nextConfig = {
         { source: '/', destination: '/index.html' },
         { source: adminApiPath, destination: `${adminApiOrigin}/:service/v1/:path*` },
         { source: '/admin/', destination: `${adminUiOrigin}/admin/` },
+        { source: '/admin/marcas/', destination: `${adminUiOrigin}/admin/marcas/` },
         { source: '/admin/:path*', destination: `${adminUiOrigin}/admin/:path*` },
       ],
     }
